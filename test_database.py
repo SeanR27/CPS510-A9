@@ -149,5 +149,25 @@ class PopulateTablesTests(unittest.TestCase):
             database.populate_tables(connection)
 
 
+class RunReportTests(unittest.TestCase):
+    """Picking a report in the Query Tables window."""
+
+    def test_returns_column_names_and_rows(self):
+        """The window gets everything it needs to fill its table."""
+        connection = fake_connection()
+        cursor = connection.cursor.return_value
+        cursor.description = [SimpleNamespace(name="TITLE"), SimpleNamespace(name="TIMES_LOANED")]
+        cursor.fetchall.return_value = [("Dune", 1)]
+
+        columns, rows = database.run_report(connection, "SELECT")
+        self.assertEqual(columns, ["TITLE", "TIMES_LOANED"])
+        self.assertEqual(rows, [("Dune", 1)])
+
+    def test_missing_tables_are_explained(self):
+        """A report picked before the tables exist says to create them."""
+        with self.assertRaisesRegex(database.LibraryError, "Create Tables"):
+            database.run_report(fake_connection("SELECT", "ORA-00942"), "SELECT")
+
+
 if __name__ == "__main__":
     unittest.main()

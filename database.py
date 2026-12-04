@@ -91,6 +91,17 @@ def run_script(connection, filename):
         raise LibraryError(plain_message(error))
 
 
+def run_report(connection, sql):
+    """Runs a report's SQL. Returns its column names and its rows."""
+    try:
+        cursor = connection.cursor()
+        cursor.execute(sql)
+        columns = [column.name for column in cursor.description]
+        return columns, cursor.fetchall()
+    except oracledb.Error as error:
+        raise LibraryError(plain_message(error))
+
+
 def plain_message(error):
     """Returns the app's explanation of an Oracle error, or Oracle's own message if there isn't one."""
     return PLAIN_MESSAGES.get(error.args[0].full_code, str(error))

@@ -1,9 +1,10 @@
 """The library app. Shows the login form, then the main window once you're connected."""
 
 import tkinter as tk
-from tkinter import messagebox
+from tkinter import messagebox, ttk
 
 import database
+from reports import REPORTS
 
 
 def main():
@@ -58,6 +59,10 @@ def show_main_window(window, connection):
         """Adds the sample data."""
         run_menu_action(database.populate_tables, connection, "The sample data was added.")
 
+    def query_clicked():
+        """Opens the list of reports."""
+        show_reports(window, connection)
+
     def exit_app():
         """Closes the app and disconnects."""
         # The window goes first, so a connection that already dropped can't stop the app from closing
@@ -69,6 +74,7 @@ def show_main_window(window, connection):
     tk.Button(menu, text="Drop Tables", command=drop_clicked).pack(side="left")
     tk.Button(menu, text="Create Tables", command=create_clicked).pack(side="left")
     tk.Button(menu, text="Populate Tables", command=populate_clicked).pack(side="left")
+    tk.Button(menu, text="Query Tables", command=query_clicked).pack(side="left")
     tk.Button(menu, text="Exit", command=exit_app).pack(side="left")
 
     # The window's X button disconnects too
@@ -83,6 +89,43 @@ def run_menu_action(action, connection, done_message):
         messagebox.showerror("Library", str(error))
         return
     messagebox.showinfo("Library", done_message)
+
+
+def show_reports(window, connection):
+    """Opens a window listing the reports. Picking one shows its results below the list."""
+    report_window = tk.Toplevel(window)
+    report_window.title("Reports")
+    report_window.geometry("900x600")
+
+    # exportselection=False keeps the report picked when text is selected somewhere else
+    report_list = tk.Listbox(report_window, height=len(REPORTS), exportselection=False)
+    report_list.insert("end", *REPORTS)
+    report_list.pack(fill="x")
+
+    # show="headings" hides the extra first column, which is only for tree-shaped data
+    results = ttk.Treeview(report_window, show="headings")
+    results.pack(fill="both", expand=True)
+
+    def report_picked(event):
+        """Runs the picked report and fills the results table, or says why it failed."""
+        # Clear the last report first, so its rows aren't left under this one's name if it fails
+        results.delete(*results.get_children())
+        sql = REPORTS[report_list.get(report_list.curselection())]
+        try:
+            columns, rows = database.run_report(connection, sql)
+        except database.LibraryError as error:
+            messagebox.showerror("Library", str(error), parent=report_window)
+            return
+
+        results["columns"] = columns
+        for column in columns:
+            results.heading(column, text=column)
+            # Wide enough for the longest title in the sample data
+            results.column(column, width=220)
+        for row in rows:
+            results.insert("", "end", values=row)
+
+    report_list.bind("<<ListboxSelect>>", report_picked)
 
 
 if __name__ == "__main__":
