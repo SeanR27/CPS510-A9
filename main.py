@@ -45,15 +45,44 @@ def show_main_window(window, connection):
     """Shows the main window, which keeps the connection open until exit."""
     window.geometry("900x600")
 
+    def drop_tables():
+        """Drops the tables if the user confirms."""
+        if messagebox.askyesno("Drop Tables", "Delete all 13 tables and everything in them?"):
+            run_menu_action(database.drop_tables, connection, "The tables were dropped.")
+
+    def create_tables():
+        """Creates the empty tables."""
+        run_menu_action(database.create_tables, connection, "The tables were created.")
+
+    def populate_tables():
+        """Adds the sample data."""
+        run_menu_action(database.populate_tables, connection, "The sample data was added.")
+
     def exit_app():
         """Closes the app and disconnects."""
         # The window goes first, so a connection that already dropped can't stop the app from closing
         window.destroy()
         connection.close()
 
-    tk.Button(window, text="Exit", command=exit_app).pack(anchor="nw")
+    menu = tk.Frame(window)
+    menu.pack(anchor="nw")
+    tk.Button(menu, text="Drop Tables", command=drop_tables).pack(side="left")
+    tk.Button(menu, text="Create Tables", command=create_tables).pack(side="left")
+    tk.Button(menu, text="Populate Tables", command=populate_tables).pack(side="left")
+    tk.Button(menu, text="Exit", command=exit_app).pack(side="left")
+
     # The window's X button disconnects too
     window.protocol("WM_DELETE_WINDOW", exit_app)
+
+
+def run_menu_action(action, connection, done_message):
+    """Runs one of the database functions, then says it finished or why it failed."""
+    try:
+        action(connection)
+    except database.LibraryError as error:
+        messagebox.showerror("Library", str(error))
+        return
+    messagebox.showinfo("Library", done_message)
 
 
 if __name__ == "__main__":

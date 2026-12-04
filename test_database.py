@@ -2,7 +2,7 @@
 
 import unittest
 from types import SimpleNamespace
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 import oracledb
 
@@ -12,6 +12,27 @@ import database
 def oracle_error(code):
     """Returns an Oracle driver error with the given code, such as "ORA-01017"."""
     return oracledb.DatabaseError(SimpleNamespace(full_code=code))
+
+
+def fake_connection(failing_sql=None, code=None):
+    """Returns a fake connection that raises the Oracle error code for SQL containing failing_sql."""
+    def execute(sql):
+        """Stands in for the driver's execute."""
+        if failing_sql and failing_sql in sql:
+            raise oracle_error(code)
+
+    connection = MagicMock()
+    connection.cursor.return_value.execute.side_effect = execute
+    return connection
+
+
+def sent_sql(connection):
+    """Returns the SQL statements sent to a fake connection, without their comment lines."""
+    statements = []
+    for call in connection.cursor.return_value.execute.call_args_list:
+        lines = call.args[0].strip().splitlines()
+        statements.append(" ".join(line for line in lines if line and not line.startswith("--")))
+    return statements
 
 
 class ConnectTests(unittest.TestCase):
@@ -57,6 +78,72 @@ class ConnectTests(unittest.TestCase):
         sql = connection.cursor.return_value.execute.call_args.args[0]
         self.assertIn("NLS_DATE_FORMAT", sql)
         self.assertIn("NLS_TIMESTAMP_FORMAT", sql)
+
+
+class DropTablesTests(unittest.TestCase):
+    """The Drop Tables button."""
+
+    def test_tries_every_table_and_skips_missing_ones(self):
+        """All 13 tables are tried, even when none of them exist."""
+        connection = fake_connection("DROP TABLE", "ORA-00942")
+        database.drop_tables(connection)
+        self.assertEqual(len(set(sent_sql(connection))), 13)
+
+    def test_other_errors_are_reported(self):
+        """A table that exists but can't be dropped isn't skipped silently."""
+        with self.assertRaisesRegex(database.LibraryError, "ORA-00054"):
+            database.drop_tables(fake_connection("DROP TABLE Loan", "ORA-00054"))
+
+
+class CreateTablesTests(unittest.TestCase):
+    """The Create Tables button, using the real script."""
+
+    def test_creates_every_table(self):
+        """The script has one CREATE TABLE statement for each table, and nothing else."""
+        connection = fake_connection()
+        database.create_tables(connection)
+        created = [statement.split(" (")[0] for statement in sent_sql(connection)]
+        self.assertCountEqual(created, [f"CREATE TABLE {table}" for table in database.TABLES])
+
+    def test_existing_tables_are_explained(self):
+        """Tables that already exist must be dropped first."""
+        with self.assertRaisesRegex(database.LibraryError, "Drop Tables"):
+            database.create_tables(fake_connection("CREATE TABLE", "ORA-00955"))
+
+
+class PopulateTablesTests(unittest.TestCase):
+    """The Populate Tables button, using the real script."""
+
+    def test_adds_sample_data_to_every_table_and_commits_once(self):
+        """Only INSERT statements are sent, covering all 13 tables."""
+        connection = fake_connection()
+        database.populate_tables(connection)
+
+        filled = {statement.split(" (")[0] for statement in sent_sql(connection)}
+        self.assertEqual(filled, {f"INSERT INTO {table}" for table in database.TABLES})
+        connection.commit.assert_called_once()
+
+    def test_failed_row_undoes_everything(self):
+        """When a row fails partway, nothing is committed."""
+        connection = fake_connection("INSERT INTO Loan", "ORA-02291")
+        with self.assertRaises(database.LibraryError):
+            database.populate_tables(connection)
+
+        connection.rollback.assert_called_once()
+        connection.commit.assert_not_called()
+
+    def test_common_mistakes_are_explained(self):
+        """Missing tables and repeated sample data each get a plain message."""
+        for code, message in [("ORA-00942", "Create Tables"), ("ORA-00001", "already")]:
+            with self.subTest(code=code), self.assertRaisesRegex(database.LibraryError, message):
+                database.populate_tables(fake_connection("INSERT", code))
+
+    def test_dropped_connection_is_still_reported(self):
+        """A connection too broken to roll back still gives the app's own error."""
+        connection = fake_connection("INSERT", "DPY-4011")
+        connection.rollback.side_effect = oracle_error("DPY-1001")
+        with self.assertRaisesRegex(database.LibraryError, "DPY-4011"):
+            database.populate_tables(connection)
 
 
 if __name__ == "__main__":
