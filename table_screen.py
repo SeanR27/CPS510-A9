@@ -17,6 +17,10 @@ def show_table(screen, connection, table):
         messagebox.showerror("Library", str(error))
         return
 
+    # Every table's first column is its ID
+    id_column = columns[0]
+    columns_after_id = columns[1:]
+
     search_bar = tk.Frame(screen)
     search_bar.pack(anchor="w")
     column_picker = ttk.Combobox(search_bar, values=columns, state="readonly")
@@ -49,36 +53,39 @@ def show_table(screen, connection, table):
     def add_clicked():
         """Opens an empty form for a new record."""
         # Oracle creates the ID, except in the tables where you type it
-        form_columns = columns if table in database.TYPED_ID_TABLES else columns[1:]
+        form_columns = columns if table in database.TYPED_ID_TABLES else columns_after_id
 
-        def save(values):
+        def save_new_record(values):
             """Adds the record and refreshes the list."""
             database.add_record(connection, table, values)
             show_table(screen, connection, table)
 
-        show_form(f"Add {table}", form_columns, [""] * len(form_columns), save)
+        show_form(f"Add {table}", form_columns, [""] * len(form_columns), save_new_record)
 
     def edit_clicked():
         """Opens a form with the picked record's values. The ID isn't in the form, so it can't change."""
         record = picked_record()
         if record is None:
             return
+        record_id = record[0]
+        values_after_id = record[1:]
 
-        def save(values):
+        def save_edited_record(values):
             """Saves the new values and refreshes the list."""
-            database.edit_record(connection, table, columns, record[0], values)
+            database.edit_record(connection, table, columns, record_id, values)
             show_table(screen, connection, table)
 
-        show_form(f"Edit {table} {record[0]}", columns[1:], record[1:], save)
+        show_form(f"Edit {table} {record_id}", columns_after_id, values_after_id, save_edited_record)
 
     def delete_clicked():
         """Deletes the picked record and refreshes the list, or says why it was refused."""
         record = picked_record()
         if record is None:
             return
+        record_id = record[0]
 
         try:
-            database.delete_record(connection, table, columns[0], record[0])
+            database.delete_record(connection, table, id_column, record_id)
         except database.LibraryError as error:
             messagebox.showerror("Library", str(error))
             return
@@ -87,7 +94,7 @@ def show_table(screen, connection, table):
     tk.Button(search_bar, text="Search", command=search_clicked).pack(side="left")
     tk.Button(search_bar, text="Add", command=add_clicked).pack(side="left")
     # Branch has only an ID, so there's nothing to edit
-    if len(columns) > 1:
+    if columns_after_id:
         tk.Button(search_bar, text="Edit", command=edit_clicked).pack(side="left")
     tk.Button(search_bar, text="Delete", command=delete_clicked).pack(side="left")
 

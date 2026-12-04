@@ -30,7 +30,7 @@ PLAIN_MESSAGES = {
     # Oracle has one error for adding a record with a required field blank, and another for clearing one later
     "ORA-01400": "Nothing was saved, because a required field is blank.",
     "ORA-01407": "Nothing was saved, because a required field is blank.",
-    # These are the only two rules in create_tables.sql
+    # These are the only two CHECK rules in create_tables.sql
     "ORA-02290": "Nothing was saved. A fine can't be negative, and a reservation's status must be "
                  "Pending, Fulfilled or Cancelled.",
 }
@@ -137,20 +137,24 @@ def add_record(connection, table, values):
     if table not in TYPED_ID_TABLES:
         # DEFAULT tells Oracle to create the ID, which is always the first column
         sql_values.insert(0, "DEFAULT")
-    save_changes(connection, [f"INSERT INTO {table} VALUES ({', '.join(sql_values)})"], values)
+    sql = f"INSERT INTO {table} VALUES ({', '.join(sql_values)})"
+    save_changes(connection, [sql], values)
 
 
 def edit_record(connection, table, columns, record_id, values):
     """Saves new values for every column after the ID. columns is all the table's column names, ID first."""
     # Each column gets its own bind variable: LOAN_ID = :1, AMOUNT = :2 and so on
     changes = [f"{column} = :{number}" for number, column in enumerate(columns[1:], start=1)]
-    sql = f"UPDATE {table} SET {', '.join(changes)} WHERE {columns[0]} = :{len(columns)}"
+    # The ID's value is sent last, so its bind variable gets the last number
+    id_column = columns[0]
+    sql = f"UPDATE {table} SET {', '.join(changes)} WHERE {id_column} = :{len(columns)}"
     save_changes(connection, [sql], [*values, record_id])
 
 
 def delete_record(connection, table, id_column, record_id):
     """Deletes the record with this ID. Oracle refuses if other records link to it."""
-    save_changes(connection, [f"DELETE FROM {table} WHERE {id_column} = :1"], [record_id])
+    sql = f"DELETE FROM {table} WHERE {id_column} = :1"
+    save_changes(connection, [sql], [record_id])
 
 
 def run_query(connection, sql, values=None):
