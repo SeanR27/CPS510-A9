@@ -8,6 +8,9 @@ import oracledb
 SERVER = "orsrv1.cs.torontomu.ca:1521/orcldb"
 UNREACHABLE = "Can't reach the school server. If you're off campus, check that the TMU VPN is on."
 
+# Show a fine of 4 as "4" instead of "4.0", so searching for what's on the screen finds it
+oracledb.defaults.fetch_decimals = True
+
 TABLES = [
     "Branch", "Building", "Media", "Book", "Movie", "Fictional", "Non_Fictional",
     "Item", "Member", "Employee", "Loan", "Reservation", "Fine",

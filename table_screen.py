@@ -66,6 +66,6 @@ def fill_results(results, columns, rows):
     for row in rows:
         values = []
         for value in row:
-            # The driver returns None for a blank field
+            # The driver returns None for a blank field, which would show as the word "None"
             values.append("" if value is None else value)
         results.insert("", "end", values=values)
