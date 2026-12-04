@@ -91,11 +91,28 @@ def run_script(connection, filename):
         raise LibraryError(plain_message(error))
 
 
-def run_report(connection, sql):
-    """Runs a report's SQL. Returns its column names and its rows."""
+def fetch_records(connection, table):
+    """Returns a table's column names and all its records."""
+    return run_query(connection, f"SELECT * FROM {table}")
+
+
+def search_records(connection, table, column, text):
+    """Returns a table's column names and the records with the text anywhere in one column."""
+    # Oracle treats empty text as NULL, which would match nothing
+    if not text:
+        return fetch_records(connection, table)
+
+    # INSTR gives the text's position in the value, or 0 if it isn't there.
+    # LOWER ignores capital letters, and turns numbers and dates into text.
+    sql = f"SELECT * FROM {table} WHERE INSTR(LOWER({column}), LOWER(:1)) > 0"
+    return run_query(connection, sql, [text])
+
+
+def run_query(connection, sql, values=None):
+    """Runs a SELECT statement with any bind values. Returns its column names and its rows."""
     try:
         cursor = connection.cursor()
-        cursor.execute(sql)
+        cursor.execute(sql, values)
         columns = [column.name for column in cursor.description]
         return columns, cursor.fetchall()
     except oracledb.Error as error:

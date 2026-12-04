@@ -5,7 +5,7 @@ The Tkinter window calls functions in `database.py`, which send SQL to the schoo
 | File | Job |
 |---|---|
 | `main.py` | Login form, then the main window: menu buttons on top, table list on the left. Query Tables opens the reports window. |
-| `table_screen.py` | The one screen all 13 tables share: records, search, add, edit, delete |
+| `table_screen.py` | The one screen all 13 tables share: records, search, add, edit, delete. Reports use its results table too. |
 | `reports.py` | Each report's name and SQL |
 | `database.py` | Connects and runs all SQL. No other app file uses `oracledb`. |
 | `sql/create_tables.sql` | Creates the tables |

@@ -16,7 +16,7 @@ def oracle_error(code):
 
 def fake_connection(failing_sql=None, code=None):
     """Returns a fake connection that raises the Oracle error code for SQL containing failing_sql."""
-    def execute(sql):
+    def execute(sql, values=None):
         """Stands in for the driver's execute."""
         if failing_sql and failing_sql in sql:
             raise oracle_error(code)
@@ -149,8 +149,28 @@ class PopulateTablesTests(unittest.TestCase):
             database.populate_tables(connection)
 
 
-class RunReportTests(unittest.TestCase):
-    """Picking a report in the Query Tables window."""
+class SearchRecordsTests(unittest.TestCase):
+    """Searching one column of a table."""
+
+    def test_typed_text_is_sent_separately(self):
+        """The typed text is never part of the SQL, so it can't change what the SQL does."""
+        connection = fake_connection()
+        database.search_records(connection, "Member", "LAST_NAME", "pat' OR 1=1")
+
+        sql, values = connection.cursor.return_value.execute.call_args.args
+        self.assertIn("LAST_NAME", sql)
+        self.assertNotIn("pat", sql)
+        self.assertEqual(values, ["pat' OR 1=1"])
+
+    def test_empty_search_returns_every_record(self):
+        """With nothing typed, the records aren't filtered."""
+        connection = fake_connection()
+        database.search_records(connection, "Member", "LAST_NAME", "")
+        self.assertEqual(sent_sql(connection), ["SELECT * FROM Member"])
+
+
+class RunQueryTests(unittest.TestCase):
+    """Running a report or opening a table."""
 
     def test_returns_column_names_and_rows(self):
         """The window gets everything it needs to fill its table."""
@@ -159,14 +179,14 @@ class RunReportTests(unittest.TestCase):
         cursor.description = [SimpleNamespace(name="TITLE"), SimpleNamespace(name="TIMES_LOANED")]
         cursor.fetchall.return_value = [("Dune", 1)]
 
-        columns, rows = database.run_report(connection, "SELECT")
+        columns, rows = database.run_query(connection, "SELECT")
         self.assertEqual(columns, ["TITLE", "TIMES_LOANED"])
         self.assertEqual(rows, [("Dune", 1)])
 
     def test_missing_tables_are_explained(self):
-        """A report picked before the tables exist says to create them."""
+        """A query run before the tables exist says to create them."""
         with self.assertRaisesRegex(database.LibraryError, "Create Tables"):
-            database.run_report(fake_connection("SELECT", "ORA-00942"), "SELECT")
+            database.run_query(fake_connection("SELECT", "ORA-00942"), "SELECT")
 
 
 if __name__ == "__main__":

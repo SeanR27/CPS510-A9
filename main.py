@@ -1,10 +1,11 @@
 """The library app. Shows the login form, then the main window once you're connected."""
 
 import tkinter as tk
-from tkinter import messagebox, ttk
+from tkinter import messagebox
 
 import database
 from reports import REPORTS
+from table_screen import add_results_table, fill_results, show_table
 
 
 def main():
@@ -77,6 +78,20 @@ def show_main_window(window, connection):
     tk.Button(menu, text="Query Tables", command=query_clicked).pack(side="left")
     tk.Button(menu, text="Exit", command=exit_app).pack(side="left")
 
+    # exportselection=False keeps the table picked when text is selected somewhere else
+    table_list = tk.Listbox(window, exportselection=False)
+    table_list.insert("end", *database.TABLES)
+    table_list.pack(side="left", fill="y")
+
+    screen = tk.Frame(window)
+    screen.pack(side="left", fill="both", expand=True)
+
+    def table_picked(event):
+        """Shows the picked table's records."""
+        show_table(screen, connection, table_list.get(table_list.curselection()))
+
+    table_list.bind("<<ListboxSelect>>", table_picked)
+
     # The window's X button disconnects too
     window.protocol("WM_DELETE_WINDOW", exit_app)
 
@@ -102,28 +117,19 @@ def show_reports(window, connection):
     report_list.insert("end", *REPORTS)
     report_list.pack(fill="x")
 
-    # show="headings" hides the extra first column, which is only for tree-shaped data
-    results = ttk.Treeview(report_window, show="headings")
-    results.pack(fill="both", expand=True)
+    results = add_results_table(report_window)
 
     def report_picked(event):
         """Runs the picked report and fills the results table, or says why it failed."""
-        # Clear the last report first, so its rows aren't left under this one's name if it fails
-        results.delete(*results.get_children())
         report_name = report_list.get(report_list.curselection())
         try:
-            columns, rows = database.run_report(connection, REPORTS[report_name])
+            columns, rows = database.run_query(connection, REPORTS[report_name])
         except database.LibraryError as error:
+            # Clear the last report, so its rows aren't left under this one's name
+            fill_results(results, [], [])
             messagebox.showerror("Library", str(error), parent=report_window)
             return
-
-        results["columns"] = columns
-        for column in columns:
-            results.heading(column, text=column)
-            # Wide enough for the longest title in the sample data
-            results.column(column, width=220)
-        for row in rows:
-            results.insert("", "end", values=row)
+        fill_results(results, columns, rows)
 
     report_list.bind("<<ListboxSelect>>", report_picked)
 
