@@ -169,6 +169,106 @@ class SearchRecordsTests(unittest.TestCase):
         self.assertEqual(sent_sql(connection), ["SELECT * FROM Member"])
 
 
+class AddRecordTests(unittest.TestCase):
+    """Adding a record to any table."""
+
+    def test_oracle_creates_the_id(self):
+        """The ID is sent as DEFAULT, the typed values are sent separately, and the record is saved."""
+        connection = fake_connection()
+        database.add_record(connection, "Fine", ["1", "4.50"])
+
+        connection.cursor.return_value.execute.assert_called_once_with(
+            "INSERT INTO Fine VALUES (DEFAULT, :1, :2)", ["1", "4.50"]
+        )
+        connection.commit.assert_called_once()
+
+    def test_typed_media_id_is_used(self):
+        """The four tables that reuse a Media ID send the one that was typed."""
+        for table in ["Book", "Movie", "Fictional", "Non_Fictional"]:
+            with self.subTest(table=table):
+                connection = fake_connection()
+                database.add_record(connection, table, ["7", "Some text"])
+                connection.cursor.return_value.execute.assert_called_once_with(
+                    f"INSERT INTO {table} VALUES (:1, :2)", ["7", "Some text"]
+                )
+
+    def test_branch_needs_no_values(self):
+        """A branch is only an ID, so there's nothing to type."""
+        connection = fake_connection()
+        database.add_record(connection, "Branch", [])
+        self.assertEqual(sent_sql(connection), ["INSERT INTO Branch VALUES (DEFAULT)"])
+
+
+class EditRecordTests(unittest.TestCase):
+    """Editing a record in any table."""
+
+    def test_changes_every_column_except_the_id(self):
+        """The ID only finds the record. Its value comes last, to match its place in the SQL."""
+        connection = fake_connection()
+        database.edit_record(connection, "Fine", ["FINE_ID", "LOAN_ID", "AMOUNT"], "9", ["1", "4.50"])
+
+        connection.cursor.return_value.execute.assert_called_once_with(
+            "UPDATE Fine SET LOAN_ID = :1, AMOUNT = :2 WHERE FINE_ID = :3", ["1", "4.50", "9"]
+        )
+        connection.commit.assert_called_once()
+
+
+class DeleteRecordTests(unittest.TestCase):
+    """Deleting a record from any table."""
+
+    def test_deletes_only_the_record_with_that_id(self):
+        """The record is found by its ID, and the change is saved."""
+        connection = fake_connection()
+        database.delete_record(connection, "Fine", "FINE_ID", "9")
+
+        connection.cursor.return_value.execute.assert_called_once_with(
+            "DELETE FROM Fine WHERE FINE_ID = :1", ["9"]
+        )
+        connection.commit.assert_called_once()
+
+
+class RefusedChangeTests(unittest.TestCase):
+    """Changes that Oracle refuses."""
+
+    def assert_refused(self, change, code, message):
+        """Checks that a change failing with the Oracle error code is explained and rolled back."""
+        # Every statement contains a space, so every statement fails
+        connection = fake_connection(" ", code)
+        with self.subTest(code=code):
+            with self.assertRaisesRegex(database.LibraryError, message):
+                change(connection)
+            connection.rollback.assert_called_once()
+            connection.commit.assert_not_called()
+
+    def test_refused_add_is_explained_and_rolled_back(self):
+        """Each reason Oracle can refuse a new record gets a plain message."""
+        def add_fine(connection):
+            """Adds any fine."""
+            database.add_record(connection, "Fine", ["1", "4.50"])
+
+        self.assert_refused(add_fine, "ORA-02291", "doesn't exist")
+        self.assert_refused(add_fine, "ORA-00001", "already")
+        self.assert_refused(add_fine, "ORA-01400", "required")
+        self.assert_refused(add_fine, "ORA-02290", "negative")
+        self.assert_refused(add_fine, "ORA-00942", "Create Tables")
+
+    def test_refused_edit_is_explained_and_rolled_back(self):
+        """Oracle has a separate error for clearing a required field."""
+        def edit_fine(connection):
+            """Edits any fine."""
+            database.edit_record(connection, "Fine", ["FINE_ID", "AMOUNT"], "9", [""])
+
+        self.assert_refused(edit_fine, "ORA-01407", "required")
+
+    def test_refused_delete_is_explained_and_rolled_back(self):
+        """A record that others link to can't be deleted."""
+        def delete_member(connection):
+            """Deletes any member."""
+            database.delete_record(connection, "Member", "MEMBER_ID", "1")
+
+        self.assert_refused(delete_member, "ORA-02292", "link to it")
+
+
 class RunQueryTests(unittest.TestCase):
     """Running a report or opening a table."""
 

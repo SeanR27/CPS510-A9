@@ -7,7 +7,7 @@ import database
 
 
 def show_table(screen, connection, table):
-    """Fills the screen with a table's records and a search bar, replacing the last table."""
+    """Fills the screen with a table's records and its search, add, edit and delete controls, replacing the last table."""
     for widget in screen.winfo_children():
         widget.destroy()
 
@@ -37,13 +37,93 @@ def show_table(screen, connection, table):
             return
         fill_results(results, columns, rows)
 
+    def picked_record():
+        """Returns the picked record's values as text, or None after asking the user to pick one."""
+        selection = results.selection()
+        if not selection:
+            messagebox.showinfo("Library", "Click a record in the list first.")
+            return None
+        # results.item() would turn text such as "007" into the number 7
+        return [results.set(selection[0], column) for column in columns]
+
+    def add_clicked():
+        """Opens an empty form for a new record."""
+        # Oracle creates the ID, except in the tables where you type it
+        form_columns = columns if table in database.TYPED_ID_TABLES else columns[1:]
+
+        def save(values):
+            """Adds the record and refreshes the list."""
+            database.add_record(connection, table, values)
+            show_table(screen, connection, table)
+
+        show_form(f"Add {table}", form_columns, [""] * len(form_columns), save)
+
+    def edit_clicked():
+        """Opens a form with the picked record's values. The ID isn't in the form, so it can't change."""
+        record = picked_record()
+        if record is None:
+            return
+
+        def save(values):
+            """Saves the new values and refreshes the list."""
+            database.edit_record(connection, table, columns, record[0], values)
+            show_table(screen, connection, table)
+
+        show_form(f"Edit {table} {record[0]}", columns[1:], record[1:], save)
+
+    def delete_clicked():
+        """Deletes the picked record and refreshes the list, or says why it was refused."""
+        record = picked_record()
+        if record is None:
+            return
+
+        try:
+            database.delete_record(connection, table, columns[0], record[0])
+        except database.LibraryError as error:
+            messagebox.showerror("Library", str(error))
+            return
+        show_table(screen, connection, table)
+
     tk.Button(search_bar, text="Search", command=search_clicked).pack(side="left")
+    tk.Button(search_bar, text="Add", command=add_clicked).pack(side="left")
+    # Branch has only an ID, so there's nothing to edit
+    if len(columns) > 1:
+        tk.Button(search_bar, text="Edit", command=edit_clicked).pack(side="left")
+    tk.Button(search_bar, text="Delete", command=delete_clicked).pack(side="left")
+
+
+def show_form(title, columns, values, save):
+    """Opens a form with a field for each column, filled with values. Its Save button calls save with the typed text."""
+    form = tk.Toplevel(padx=20, pady=20)
+    form.title(title)
+    # Block the main window, so another table can't be opened while this form is still for the last one
+    form.grab_set()
+
+    fields = []
+    for column, value in zip(columns, values):
+        tk.Label(form, text=column).pack()
+        field = tk.Entry(form, width=40)
+        field.insert(0, value)
+        field.pack()
+        fields.append(field)
+
+    def save_clicked():
+        """Saves and closes the form, or says why it was refused and leaves the form open."""
+        try:
+            save([field.get() for field in fields])
+        except database.LibraryError as error:
+            messagebox.showerror("Library", str(error), parent=form)
+            return
+        form.destroy()
+
+    tk.Button(form, text="Save", command=save_clicked).pack(pady=10)
 
 
 def add_results_table(parent):
     """Adds an empty results table with a sideways scrollbar, and returns it."""
-    # show="headings" hides the extra first column, which is only for tree-shaped data
-    results = ttk.Treeview(parent, show="headings")
+    # show="headings" hides the extra first column, which is only for tree-shaped data.
+    # selectmode="browse" lets you pick only one row, because Edit and Delete work on one record.
+    results = ttk.Treeview(parent, show="headings", selectmode="browse")
     scrollbar = tk.Scrollbar(parent, orient="horizontal", command=results.xview)
     results.configure(xscrollcommand=scrollbar.set)
 
