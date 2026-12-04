@@ -63,7 +63,7 @@ REPORTS = {
         HAVING AVG(f.Amount) > (SELECT AVG(Amount) FROM Fine)
     """,
 
-    # Who is next in line for each reserved title?
+    # Who is waiting for each reserved title, and in what order?
     "Pending reservations in queue order": """
         SELECT M.Title, Mem.First_Name, Mem.Last_Name, R.Queue_Position
         FROM Reservation R

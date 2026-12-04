@@ -110,9 +110,9 @@ def show_reports(window, connection):
         """Runs the picked report and fills the results table, or says why it failed."""
         # Clear the last report first, so its rows aren't left under this one's name if it fails
         results.delete(*results.get_children())
-        sql = REPORTS[report_list.get(report_list.curselection())]
+        report_name = report_list.get(report_list.curselection())
         try:
-            columns, rows = database.run_report(connection, sql)
+            columns, rows = database.run_report(connection, REPORTS[report_name])
         except database.LibraryError as error:
             messagebox.showerror("Library", str(error), parent=report_window)
             return
