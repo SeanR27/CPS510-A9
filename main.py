@@ -45,16 +45,16 @@ def show_main_window(window, connection):
     """Shows the main window, which keeps the connection open until exit."""
     window.geometry("900x600")
 
-    def drop_tables():
+    def drop_clicked():
         """Drops the tables if the user confirms."""
         if messagebox.askyesno("Drop Tables", "Delete all 13 tables and everything in them?"):
             run_menu_action(database.drop_tables, connection, "The tables were dropped.")
 
-    def create_tables():
+    def create_clicked():
         """Creates the empty tables."""
         run_menu_action(database.create_tables, connection, "The tables were created.")
 
-    def populate_tables():
+    def populate_clicked():
         """Adds the sample data."""
         run_menu_action(database.populate_tables, connection, "The sample data was added.")
 
@@ -66,9 +66,9 @@ def show_main_window(window, connection):
 
     menu = tk.Frame(window)
     menu.pack(anchor="nw")
-    tk.Button(menu, text="Drop Tables", command=drop_tables).pack(side="left")
-    tk.Button(menu, text="Create Tables", command=create_tables).pack(side="left")
-    tk.Button(menu, text="Populate Tables", command=populate_tables).pack(side="left")
+    tk.Button(menu, text="Drop Tables", command=drop_clicked).pack(side="left")
+    tk.Button(menu, text="Create Tables", command=create_clicked).pack(side="left")
+    tk.Button(menu, text="Populate Tables", command=populate_clicked).pack(side="left")
     tk.Button(menu, text="Exit", command=exit_app).pack(side="left")
 
     # The window's X button disconnects too

@@ -16,7 +16,7 @@ TABLES = [
 # What the app says for each Oracle error it explains in its own words
 PLAIN_MESSAGES = {
     "ORA-01017": "Wrong username or password.",
-    "ORA-00001": "Nothing was saved, because it repeats an ID or unique value that's already in the database.",
+    "ORA-00001": "Nothing was saved, because that ID or unique value is already in the database.",
     "ORA-00942": "The tables haven't been created yet. Use Create Tables first.",
     "ORA-00955": "The tables already exist. Use Drop Tables first.",
 }

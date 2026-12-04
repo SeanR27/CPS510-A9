@@ -30,8 +30,11 @@ def sent_sql(connection):
     """Returns the SQL statements sent to a fake connection, without their comment lines."""
     statements = []
     for call in connection.cursor.return_value.execute.call_args_list:
-        lines = call.args[0].strip().splitlines()
-        statements.append(" ".join(line for line in lines if line and not line.startswith("--")))
+        sql_lines = []
+        for line in call.args[0].splitlines():
+            if line and not line.startswith("--"):
+                sql_lines.append(line)
+        statements.append(" ".join(sql_lines))
     return statements
 
 
