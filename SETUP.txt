@@ -1,0 +1,6 @@
+Test Database Startup
+---------------------
+In the terminal, and in the repo's venv ...
+
+docker start libary-db
+python -c "import database, main; database.SERVER = 'localhost:1522/FREEPDB1'; main.main()"
