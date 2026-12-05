@@ -110,11 +110,11 @@ The app explains these cases in its own words, and shows Oracle's message for an
 
 **Tables**
 
-- The columns, links and changes from Assignment 3 are in DATA_MODEL.md.
+- The columns, links and changes from Assignment 3 are in docs/DATA_MODEL.md.
 - Every table's first column is its ID. Edit and delete rely on this.
 - Branch has only an ID, so you can add and delete branches but not edit them.
 
-The SQL rules and connection details are in ARCHITECTURE.md, and the reasons behind these choices are in DECISIONS.md.
+The SQL rules and connection details are in docs/ARCHITECTURE.md, and the reasons behind these choices are in docs/DECISIONS.md.
 
 ## Testing Decisions
 
@@ -129,7 +129,7 @@ The SQL rules and connection details are in ARCHITECTURE.md, and the reasons beh
   - Adding a record lets Oracle create the ID, except in the four tables that reuse a Media ID. Adding a branch works with no other values.
   - Each case under "Error messages" gives its plain explanation.
 - There are no earlier tests to copy. Use Python's built-in `unittest`.
-- The student checks the windows and the real Oracle server by hand, using each stage's "Done when" in ROADMAP.md. Fake-connection tests can't catch SQL that only Oracle would reject.
+- The student checks the windows and the real Oracle server by hand, using each stage's "Done when" in docs/ROADMAP.md. Fake-connection tests can't catch SQL that only Oracle would reject.
 
 ## Out of Scope
 
@@ -143,7 +143,7 @@ The SQL rules and connection details are in ARCHITECTURE.md, and the reasons beh
 
 ## Further Notes
 
-- Build the stages in ROADMAP.md order. Stage 6 is demo practice, so it has no code.
+- Build the stages in docs/ROADMAP.md order. Stage 6 is demo practice, so it has no code.
 - Stage 1 and the automated tests don't need the database. From stage 2, the student needs the TMU VPN when off campus.
 - Drop Tables deletes real tables in the student's school account, probably including the ones from Assignments 3 to 5. Only the student should run it.
 - The school server's Oracle version hasn't been checked. Automatic IDs need Oracle 12c or newer, and the course notes say the school runs 23ai.

@@ -4,12 +4,12 @@ A Python and Tkinter front end for an Oracle library database, built for a cours
 
 ## Read first
 
-- Choosing what to work on: [ROADMAP.md](ROADMAP.md). Check off everything in a stage's ticket before starting the next.
-- Adding or changing a feature: [REQUIREMENTS.md](REQUIREMENTS.md). Ask before building anything it doesn't list.
-- Writing Python or SQL: [ARCHITECTURE.md](ARCHITECTURE.md), especially "Rules for SQL".
-- Changing tables or sample data: [DATA_MODEL.md](DATA_MODEL.md).
-- Reversing a design choice: [DECISIONS.md](DECISIONS.md). Ask first, then record the new decision there.
-- Naming anything from the library: [GLOSSARY.md](GLOSSARY.md).
+- Choosing what to work on: [ROADMAP.md](docs/ROADMAP.md). Check off everything in a stage's ticket before starting the next.
+- Adding or changing a feature: [REQUIREMENTS.md](docs/REQUIREMENTS.md). Ask before building anything it doesn't list.
+- Writing Python or SQL: [ARCHITECTURE.md](docs/ARCHITECTURE.md), especially "Rules for SQL".
+- Changing tables or sample data: [DATA_MODEL.md](docs/DATA_MODEL.md).
+- Reversing a design choice: [DECISIONS.md](docs/DECISIONS.md). Ask first, then record the new decision there.
+- Naming anything from the library: [GLOSSARY.md](docs/GLOSSARY.md).
 
 ## Commands
 
@@ -49,4 +49,4 @@ The five default labels, unchanged. See `docs/agents/triage-labels.md`.
 
 ### Domain docs
 
-Single-context: `GLOSSARY.md` and `DECISIONS.md` at the repo root. See `docs/agents/domain.md`.
+Single-context: `docs/GLOSSARY.md` and `docs/DECISIONS.md`. See `docs/agents/domain.md`.
